@@ -18,6 +18,7 @@
       --orange-soft: #fff3e3;
       --red-soft: #fff0f0;
       --red-line: #c2410c;
+      --warning-bg: #fef08a; /* 노란색 강조용 배경색 추가 */
     }
 
     * { box-sizing: border-box; }
@@ -106,6 +107,12 @@
     table { width: 100%; min-width: 760px; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
     th, td { border: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
     th { background: #edf3fb; white-space: nowrap; }
+    
+    /* 확인필요 "예"인 줄 강조 스타일 추가 */
+    tr.highlight-warn {
+      background-color: var(--warning-bg);
+    }
+    
     .muted { color: var(--muted); }
     .tag {
       display: inline-block;
@@ -310,8 +317,6 @@
       const rows = uploads.flatMap(item => item.rows);
       if (rows.length === 0) {
         setStatus('warn', '규칙을 적용할 유효한 CSV 행이 없습니다. 필수 헤더와 CSV 내용을 확인하세요.');
-        renderResults();
-        downloadBtn.disabled = true;
         return;
       }
 
@@ -501,7 +506,6 @@
         duplicateCounts.set(key, (duplicateCounts.get(key) || 0) + 1);
       });
 
-      // Class-safe browser mirror of /api/apply-rules for offline fallback.
       return rows.map((row, index) => {
         const status = normalizeStatus(row['처리상태']);
         const priority = normalizePriority(row['우선순위']);
@@ -638,8 +642,11 @@
         summary.textContent = '규칙 적용 후 결과표가 표시됩니다.';
       }
       resultTable.innerHTML = resultRows.length
-        ? resultRows.map(row => `
-            <tr>
+        ? resultRows.map(row => {
+            // 확인필요 값이 "예"인 경우 하이라이트 클래스 추가
+            const isHighlight = row['확인필요'] === '예' ? ' class="highlight-warn"' : '';
+            return `
+            <tr${isHighlight}>
               <td>${escapeHtml(row['팀명'])}</td>
               <td>${escapeHtml(row['제출자'])}</td>
               <td>${escapeHtml(row['부서명'])}</td>
@@ -651,7 +658,7 @@
               <td>${escapeHtml(row['확인필요'])}</td>
               <td>${escapeHtml(row['정리메모'])}</td>
             </tr>
-          `).join('')
+          `}).join('')
         : '<tr><td colspan="10">아직 결과가 없습니다.</td></tr>';
     }
 
